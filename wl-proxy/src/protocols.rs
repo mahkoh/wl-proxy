@@ -221,6 +221,8 @@ pub mod cosmic_keyboard_layout_unstable_v1;
 pub mod cosmic_output_management_unstable_v1;
 #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")]
 pub mod cosmic_overlap_notify_unstable_v1;
+#[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+pub mod cosmic_panel_applet_v1;
 #[cfg(feature = "protocol-cosmic_session_lock_v1")]
 pub mod cosmic_session_lock_v1;
 #[cfg(feature = "protocol-cosmic_workspace_unstable_v2")]
@@ -1305,6 +1307,18 @@ mod all_types {
     pub(super) use super::cosmic_overlap_notify_unstable_v1::zcosmic_overlap_notification_v1::ZcosmicOverlapNotificationV1;
     #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")]
     pub(super) use super::cosmic_overlap_notify_unstable_v1::zcosmic_overlap_notify_v1::ZcosmicOverlapNotifyV1;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_manager_v1::CosmicPanelAppletManagerV1;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_manager_v1::CosmicPanelAppletManagerV1Error;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_v1::CosmicPanelAppletV1;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_v1::CosmicPanelAppletV1Anchor;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_v1::CosmicPanelAppletV1AppletSize;
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    pub(super) use super::cosmic_panel_applet_v1::cosmic_panel_applet_v1::CosmicPanelAppletV1Background;
     #[cfg(feature = "protocol-cosmic_session_lock_v1")]
     pub(super) use super::cosmic_session_lock_v1::cosmic_session_lock_layer_manager_v1::CosmicSessionLockLayerManagerV1;
     #[cfg(feature = "protocol-cosmic_workspace_unstable_v2")]
@@ -2462,6 +2476,14 @@ mod all_types {
                 "zcosmic_overlap_notify_v1" => {
                     #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")] { Some(ObjectInterface::ZcosmicOverlapNotifyV1) }
                     #[cfg(not(feature = "protocol-cosmic_overlap_notify_unstable_v1"))] { None }
+                },
+                "cosmic_panel_applet_manager_v1" => {
+                    #[cfg(feature = "protocol-cosmic_panel_applet_v1")] { Some(ObjectInterface::CosmicPanelAppletManagerV1) }
+                    #[cfg(not(feature = "protocol-cosmic_panel_applet_v1"))] { None }
+                },
+                "cosmic_panel_applet_v1" => {
+                    #[cfg(feature = "protocol-cosmic_panel_applet_v1")] { Some(ObjectInterface::CosmicPanelAppletV1) }
+                    #[cfg(not(feature = "protocol-cosmic_panel_applet_v1"))] { None }
                 },
                 "cosmic_session_lock_layer_manager_v1" => {
                     #[cfg(feature = "protocol-cosmic_session_lock_v1")] { Some(ObjectInterface::CosmicSessionLockLayerManagerV1) }
@@ -4558,6 +4580,20 @@ mod all_types {
                     }
                     Ok(ZcosmicOverlapNotifyV1::new(state, version))
                 }
+                #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+                Self::CosmicPanelAppletManagerV1 => {
+                    if version > CosmicPanelAppletManagerV1::XML_VERSION {
+                        return Err(ObjectError(ObjectErrorKind::MaxVersion(self, version)));
+                    }
+                    Ok(CosmicPanelAppletManagerV1::new(state, version))
+                }
+                #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+                Self::CosmicPanelAppletV1 => {
+                    if version > CosmicPanelAppletV1::XML_VERSION {
+                        return Err(ObjectError(ObjectErrorKind::MaxVersion(self, version)));
+                    }
+                    Ok(CosmicPanelAppletV1::new(state, version))
+                }
                 #[cfg(feature = "protocol-cosmic_session_lock_v1")]
                 Self::CosmicSessionLockLayerManagerV1 => {
                     if version > CosmicSessionLockLayerManagerV1::XML_VERSION {
@@ -5464,6 +5500,12 @@ pub enum ObjectInterface {
     /// zcosmic_overlap_notify_v1
     #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")]
     ZcosmicOverlapNotifyV1,
+    /// cosmic_panel_applet_manager_v1
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    CosmicPanelAppletManagerV1,
+    /// cosmic_panel_applet_v1
+    #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+    CosmicPanelAppletV1,
     /// cosmic_session_lock_layer_manager_v1
     #[cfg(feature = "protocol-cosmic_session_lock_v1")]
     CosmicSessionLockLayerManagerV1,
@@ -6055,6 +6097,10 @@ impl ObjectInterface {
             Self::ZcosmicOverlapNotificationV1 => "zcosmic_overlap_notification_v1",
             #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")]
             Self::ZcosmicOverlapNotifyV1 => "zcosmic_overlap_notify_v1",
+            #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+            Self::CosmicPanelAppletManagerV1 => "cosmic_panel_applet_manager_v1",
+            #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+            Self::CosmicPanelAppletV1 => "cosmic_panel_applet_v1",
             #[cfg(feature = "protocol-cosmic_session_lock_v1")]
             Self::CosmicSessionLockLayerManagerV1 => "cosmic_session_lock_layer_manager_v1",
             #[cfg(feature = "protocol-cosmic_workspace_unstable_v2")]
@@ -6643,6 +6689,10 @@ impl ObjectInterface {
             Self::ZcosmicOverlapNotificationV1 => 1,
             #[cfg(feature = "protocol-cosmic_overlap_notify_unstable_v1")]
             Self::ZcosmicOverlapNotifyV1 => 1,
+            #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+            Self::CosmicPanelAppletManagerV1 => 1,
+            #[cfg(feature = "protocol-cosmic_panel_applet_v1")]
+            Self::CosmicPanelAppletV1 => 1,
             #[cfg(feature = "protocol-cosmic_session_lock_v1")]
             Self::CosmicSessionLockLayerManagerV1 => 1,
             #[cfg(feature = "protocol-cosmic_workspace_unstable_v2")]
