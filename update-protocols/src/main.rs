@@ -245,6 +245,7 @@ fn main() {
                 "cosmic_workspace_unstable_v2",
                 "cosmic_keyboard_layout_unstable_v1",
                 "cosmic_session_lock_v1",
+                "cosmic_panel_applet_v1",
             ],
             block: &[
                 "cosmic_workspace_unstable_v1",
