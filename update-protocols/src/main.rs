@@ -213,7 +213,7 @@ fn main() {
                 "river_touch_gestures_v1",
                 "river_virtual_keyboard_v1",
             ],
-            block: &[],
+            block: &["ext_workspace_v1"],
         },
         Repo {
             name: "weston",
