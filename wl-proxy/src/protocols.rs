@@ -183,6 +183,8 @@ pub mod river_touch_gestures_v1;
 pub mod river_virtual_keyboard_v1;
 #[cfg(feature = "protocol-river_window_management_v1")]
 pub mod river_window_management_v1;
+#[cfg(feature = "protocol-river_workspace_v1")]
+pub mod river_workspace_v1;
 #[cfg(feature = "protocol-river_xkb_bindings_v1")]
 pub mod river_xkb_bindings_v1;
 #[cfg(feature = "protocol-river_xkb_config_v1")]
@@ -1159,6 +1161,20 @@ mod all_types {
     pub(super) use super::river_window_management_v1::river_window_v1::RiverWindowV1Edges;
     #[cfg(feature = "protocol-river_window_management_v1")]
     pub(super) use super::river_window_management_v1::river_window_v1::RiverWindowV1Capabilities;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_group_v1::RiverWorkspaceGroupV1;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_group_v1::RiverWorkspaceGroupV1Capabilities;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_manager_v1::RiverWorkspaceManagerV1;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_v1::RiverWorkspaceV1;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_v1::RiverWorkspaceV1Error;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_v1::RiverWorkspaceV1State;
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    pub(super) use super::river_workspace_v1::river_workspace_v1::RiverWorkspaceV1Capabilities;
     #[cfg(feature = "protocol-river_xkb_bindings_v1")]
     pub(super) use super::river_xkb_bindings_v1::river_xkb_binding_v1::RiverXkbBindingV1;
     #[cfg(feature = "protocol-river_xkb_bindings_v1")]
@@ -2320,6 +2336,18 @@ mod all_types {
                 "river_window_v1" => {
                     #[cfg(feature = "protocol-river_window_management_v1")] { Some(ObjectInterface::RiverWindowV1) }
                     #[cfg(not(feature = "protocol-river_window_management_v1"))] { None }
+                },
+                "river_workspace_group_v1" => {
+                    #[cfg(feature = "protocol-river_workspace_v1")] { Some(ObjectInterface::RiverWorkspaceGroupV1) }
+                    #[cfg(not(feature = "protocol-river_workspace_v1"))] { None }
+                },
+                "river_workspace_manager_v1" => {
+                    #[cfg(feature = "protocol-river_workspace_v1")] { Some(ObjectInterface::RiverWorkspaceManagerV1) }
+                    #[cfg(not(feature = "protocol-river_workspace_v1"))] { None }
+                },
+                "river_workspace_v1" => {
+                    #[cfg(feature = "protocol-river_workspace_v1")] { Some(ObjectInterface::RiverWorkspaceV1) }
+                    #[cfg(not(feature = "protocol-river_workspace_v1"))] { None }
                 },
                 "river_xkb_binding_v1" => {
                     #[cfg(feature = "protocol-river_xkb_bindings_v1")] { Some(ObjectInterface::RiverXkbBindingV1) }
@@ -4307,6 +4335,27 @@ mod all_types {
                     }
                     Ok(RiverWindowV1::new(state, version))
                 }
+                #[cfg(feature = "protocol-river_workspace_v1")]
+                Self::RiverWorkspaceGroupV1 => {
+                    if version > RiverWorkspaceGroupV1::XML_VERSION {
+                        return Err(ObjectError(ObjectErrorKind::MaxVersion(self, version)));
+                    }
+                    Ok(RiverWorkspaceGroupV1::new(state, version))
+                }
+                #[cfg(feature = "protocol-river_workspace_v1")]
+                Self::RiverWorkspaceManagerV1 => {
+                    if version > RiverWorkspaceManagerV1::XML_VERSION {
+                        return Err(ObjectError(ObjectErrorKind::MaxVersion(self, version)));
+                    }
+                    Ok(RiverWorkspaceManagerV1::new(state, version))
+                }
+                #[cfg(feature = "protocol-river_workspace_v1")]
+                Self::RiverWorkspaceV1 => {
+                    if version > RiverWorkspaceV1::XML_VERSION {
+                        return Err(ObjectError(ObjectErrorKind::MaxVersion(self, version)));
+                    }
+                    Ok(RiverWorkspaceV1::new(state, version))
+                }
                 #[cfg(feature = "protocol-river_xkb_bindings_v1")]
                 Self::RiverXkbBindingV1 => {
                     if version > RiverXkbBindingV1::XML_VERSION {
@@ -5383,6 +5432,15 @@ pub enum ObjectInterface {
     /// river_window_v1
     #[cfg(feature = "protocol-river_window_management_v1")]
     RiverWindowV1,
+    /// river_workspace_group_v1
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    RiverWorkspaceGroupV1,
+    /// river_workspace_manager_v1
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    RiverWorkspaceManagerV1,
+    /// river_workspace_v1
+    #[cfg(feature = "protocol-river_workspace_v1")]
+    RiverWorkspaceV1,
     /// river_xkb_binding_v1
     #[cfg(feature = "protocol-river_xkb_bindings_v1")]
     RiverXkbBindingV1,
@@ -6019,6 +6077,12 @@ impl ObjectInterface {
             Self::RiverWindowManagerV1 => "river_window_manager_v1",
             #[cfg(feature = "protocol-river_window_management_v1")]
             Self::RiverWindowV1 => "river_window_v1",
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceGroupV1 => "river_workspace_group_v1",
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceManagerV1 => "river_workspace_manager_v1",
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceV1 => "river_workspace_v1",
             #[cfg(feature = "protocol-river_xkb_bindings_v1")]
             Self::RiverXkbBindingV1 => "river_xkb_binding_v1",
             #[cfg(feature = "protocol-river_xkb_bindings_v1")]
@@ -6611,6 +6675,12 @@ impl ObjectInterface {
             Self::RiverWindowManagerV1 => 7,
             #[cfg(feature = "protocol-river_window_management_v1")]
             Self::RiverWindowV1 => 7,
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceGroupV1 => 1,
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceManagerV1 => 1,
+            #[cfg(feature = "protocol-river_workspace_v1")]
+            Self::RiverWorkspaceV1 => 1,
             #[cfg(feature = "protocol-river_xkb_bindings_v1")]
             Self::RiverXkbBindingV1 => 3,
             #[cfg(feature = "protocol-river_xkb_bindings_v1")]
