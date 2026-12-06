@@ -212,8 +212,9 @@ fn main() {
                 "river_xkb_config_v1",
                 "river_touch_gestures_v1",
                 "river_virtual_keyboard_v1",
+                "river_workspace_v1",
             ],
-            block: &["ext_workspace_v1"],
+            block: &[],
         },
         Repo {
             name: "weston",
