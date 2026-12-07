@@ -1752,6 +1752,8 @@ impl WestonTest {
     pub const ENM__BREAKPOINT_POST_LATCH__SINCE: u32 = 1;
     /// Since when the breakpoint.immediate enum variant is available.
     pub const ENM__BREAKPOINT_IMMEDIATE__SINCE: u32 = 1;
+    /// Since when the breakpoint.surface_state_check enum variant is available.
+    pub const ENM__BREAKPOINT_SURFACE_STATE_CHECK__SINCE: u32 = 1;
 }
 
 #[derive(Copy, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -1784,6 +1786,9 @@ impl WestonTestBreakpoint {
 
     /// immediately
     pub const IMMEDIATE: Self = Self(2);
+
+    /// start of surface state check
+    pub const SURFACE_STATE_CHECK: Self = Self(3);
 }
 
 impl Debug for WestonTestBreakpoint {
@@ -1792,6 +1797,7 @@ impl Debug for WestonTestBreakpoint {
             Self::POST_REPAINT => "POST_REPAINT",
             Self::POST_LATCH => "POST_LATCH",
             Self::IMMEDIATE => "IMMEDIATE",
+            Self::SURFACE_STATE_CHECK => "SURFACE_STATE_CHECK",
             _ => return Debug::fmt(&self.0, f),
         };
         f.write_str(name)
