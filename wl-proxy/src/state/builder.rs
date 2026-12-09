@@ -198,6 +198,8 @@ impl StateBuilder {
             unsuspend_fd,
             unsuspend_requests: Default::default(),
             has_unsuspend_requests: Default::default(),
+            handlers_to_invoke: Default::default(),
+            has_handlers_to_invoke: Default::default(),
             unsuspend_triggered: Default::default(),
         });
         if let Some(server) = &state.server {

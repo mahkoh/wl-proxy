@@ -14,14 +14,15 @@ use {
                 wlproxy_test_hops::{WlproxyTestHops, WlproxyTestHopsHandler},
             },
         },
-        state::{State, StateHandler},
+        state::{ReadableHandler, State, StateHandler},
         test_framework::proxy::{dispatch_blocking, test_proxy, test_proxy_no_log},
     },
     error_reporter::Report,
     std::{
         cell::{Cell, RefCell},
         collections::VecDeque,
-        os::fd::AsRawFd,
+        io::{Write, pipe},
+        os::fd::{AsRawFd, OwnedFd},
         rc::Rc,
     },
     uapi::{c, poll},
@@ -458,4 +459,56 @@ fn suspend6() {
     tp.client.proxy_client.set_suspended(false);
     assert_eq!(tp.proxy_state.dispatch_available().unwrap(), true);
     assert_eq!(h().0, true);
+}
+
+#[test]
+fn readable_fd() {
+    struct H(Rc<Cell<u32>>);
+    impl ReadableHandler for H {
+        fn readable(self: Box<Self>) {
+            self.0.set(self.0.get() + 1);
+        }
+    }
+
+    let state = State::builder(Baseline::ALL_OF_THEM)
+        .without_server()
+        .build()
+        .unwrap();
+    let (reader, mut writer) = pipe().unwrap();
+    let reader = Rc::new(OwnedFd::from(reader));
+    let invocations = Rc::new(Cell::new(0));
+    state
+        .add_readable_fd(&reader, H(invocations.clone()))
+        .unwrap();
+    state.dispatch_available().unwrap();
+    assert_eq!(invocations.get(), 0);
+    writer.write_all(b"a").unwrap();
+    state.dispatch_available().unwrap();
+    assert_eq!(invocations.get(), 1);
+    writer.write_all(b"b").unwrap();
+    state.dispatch_available().unwrap();
+    assert_eq!(invocations.get(), 1);
+}
+
+#[test]
+fn readable_fd_closed() {
+    struct H(Rc<Cell<bool>>);
+    impl ReadableHandler for H {
+        fn readable(self: Box<Self>) {
+            self.0.set(true);
+        }
+    }
+
+    let state = State::builder(Baseline::ALL_OF_THEM)
+        .without_server()
+        .build()
+        .unwrap();
+    let (reader, writer) = pipe().unwrap();
+    let invoked = Rc::new(Cell::new(false));
+    state
+        .add_readable_fd(&Rc::new(OwnedFd::from(reader)), H(invoked.clone()))
+        .unwrap();
+    drop(writer);
+    state.dispatch_available().unwrap();
+    assert!(invoked.get());
 }

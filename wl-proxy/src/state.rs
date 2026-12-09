@@ -183,6 +183,8 @@ pub struct State {
     unsuspend_requests: Stack<EndpointWithClient>,
     has_unsuspend_requests: Cell<bool>,
     unsuspend_triggered: Cell<bool>,
+    handlers_to_invoke: Stack<Box<dyn ReadableHandler>>,
+    has_handlers_to_invoke: Cell<bool>,
 }
 
 /// A handler for events emitted by a [`State`].
@@ -215,11 +217,20 @@ pub trait StateHandler: 'static {
     }
 }
 
+/// A handler for a file descriptor added with [`State::add_readable_fd`].
+pub trait ReadableHandler: 'static {
+    /// The file descriptor became readable or its other end was closed.
+    fn readable(self: Box<Self>) {
+        // nothing
+    }
+}
+
 enum Pollable {
     Endpoint(EndpointWithClient),
     Acceptor(Rc<Acceptor>),
     Destructor(OwnedFd, Arc<AtomicBool>),
     Unsuspend,
+    Readable(Rc<OwnedFd>, Box<dyn ReadableHandler>),
 }
 
 #[derive(Clone)]
@@ -502,6 +513,13 @@ impl State {
                         self.has_unsuspend_requests.set(true);
                         self.unsuspend_triggered.set(false);
                     }
+                    Pollable::Readable(fd, _) => {
+                        self.poller.unregister(fd.as_fd());
+                        if let Some(Pollable::Readable(_, handler)) = pollables.remove(&id) {
+                            self.handlers_to_invoke.push(handler);
+                            self.has_handlers_to_invoke.set(true);
+                        }
+                    }
                 }
             }
         }
@@ -524,6 +542,18 @@ impl State {
         }
         self.has_clients_to_kill.set(false);
         true
+    }
+
+    fn invoke_handlers(&self, _: &HandlerLock<'_>) -> Result<bool, StateError> {
+        if !self.has_handlers_to_invoke.get() {
+            return Ok(false);
+        }
+        self.check_destroyed()?;
+        while let Some(handler) = self.handlers_to_invoke.pop() {
+            handler.readable();
+        }
+        self.has_handlers_to_invoke.set(false);
+        Ok(true)
     }
 
     fn create_pollable_id(&self) -> u64 {
@@ -629,6 +659,7 @@ impl State {
         }
         self.wait_for_work(&lock, timeout)?;
         self.unsuspend_endpoints(&lock)?;
+        did_work |= self.invoke_handlers(&lock)?;
         did_work |= self.accept_connections(&lock)?;
         did_work |= self.read_messages(&lock)?;
         did_work |= self.flush_locked(&lock)?;
@@ -680,6 +711,31 @@ impl State {
         let destroy_on_error = on_drop(|| self.destroy());
         self.flush_locked(&lock)?;
         destroy_on_error.forget();
+        Ok(())
+    }
+}
+
+/// These functions can be used to wait for file descriptors that are not part of a
+/// connection.
+impl State {
+    /// Adds a file descriptor and a handler for it.
+    ///
+    /// Calling [`State::dispatch`] will invoke [`ReadableHandler::readable`] once when the
+    /// file descriptor becomes readable or its other end is closed. The file descriptor
+    /// is removed again before the handler is invoked.
+    pub fn add_readable_fd(
+        &self,
+        fd: &Rc<OwnedFd>,
+        handler: impl ReadableHandler,
+    ) -> Result<(), StateError> {
+        self.check_destroyed()?;
+        let id = self.create_pollable_id();
+        self.poller
+            .register_edge_triggered(id, fd.as_fd(), poll::READABLE)
+            .map_err(StateErrorKind::PollError)?;
+        self.pollables
+            .borrow_mut()
+            .insert(id, Pollable::Readable(fd.clone(), Box::new(handler)));
         Ok(())
     }
 }
@@ -910,6 +966,7 @@ impl State {
                 Pollable::Acceptor(a) => &a.socket,
                 Pollable::Destructor(fd, _) => fd,
                 Pollable::Unsuspend => &self.unsuspend_fd,
+                Pollable::Readable(fd, _) => fd,
             };
             self.poller.unregister(fd.as_fd());
         }
@@ -932,6 +989,7 @@ impl State {
         self.interest_update_endpoints.take();
         self.interest_update_acceptors.take();
         self.unsuspend_requests.take();
+        self.handlers_to_invoke.take();
         self.all_objects.borrow_mut().clear();
         // Ensure that the poll fd stays permanently readable.
         let _ = self.create_remote_destructor();
