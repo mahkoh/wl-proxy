@@ -30,10 +30,6 @@
       This protocol provides a way to improve visuals of translucent surfaces
       by applying effects like blur to the background behind them.
 
-      The capabilities are send when the global is bound, and every time they
-      change. Note that when the capability goes away, the corresponding effect
-      is no longer applied by the compositor, even if it was set before.
-
       Warning! The protocol described in this file is currently in the testing
       phase. Backward compatible changes may be added together with the
       corresponding interface version bump. Backward incompatible changes can
@@ -47,8 +43,17 @@
       </description>
     </request>
     <event name="capabilities">
-      <description summary="capabilities of the compositor"/>
-      <arg name="flags" type="uint" enum="capability"/>
+      <description summary="capabilities of the compositor">
+        This event advertises the background effects the compositor can apply.
+        It is sent when the global is bound, and every time the capabilities
+        change. The flags argument is a bitfield containing the complete set of
+        current capabilities. A value of zero indicates that no background
+        effects are available.
+
+        If the blur capability is not advertised, the compositor will not apply
+        blur, even if a blur region was previously set.
+      </description>
+      <arg name="flags" type="uint" enum="capability" summary="currently available background effects"/>
     </event>
     <request name="get_background_effect">
       <description summary="get a background effects object">
